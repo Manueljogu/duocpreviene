@@ -1,0 +1,7 @@
+{
+  "name": "duocpreviene",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular"
+}
