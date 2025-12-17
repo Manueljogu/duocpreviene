@@ -1,0 +1,146 @@
+/* ==========================================================
+   ======= TARJETA SUPERIOR PERFIL ===========================
+   ========================================================== */
+.perfil-card {
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.08);
+}
+
+.perfil-top {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: .5px;
+}
+
+.datos .nombre {
+  font-size: 18px;
+  font-weight: 700;
+  color: #009688;
+}
+
+.datos .correo {
+  color: #475569;
+  font-size: 14px;
+}
+
+
+/* ==========================================================
+   ======= INPUTS OUTLINED (COHERENTES CON LOGIN) ============
+   ========================================================== */
+.outlined-input {
+  --border-color: #d9d9d9;
+  --border-width: 1px;
+  --border-style: solid;
+  --border-radius: 10px;
+  --background: #fff;
+  --highlight-color-focused: #009688;
+}
+
+.outlined-input:hover {
+  --border-color: #bfbfbf;
+}
+
+.outlined-input:focus-within {
+  --border-color: #009688;
+  box-shadow: 0 0 0 3px rgba(0,150,136,.12);
+}
+
+
+/* ==========================================================
+   ======= BOTONES ==========================================
+   ========================================================== */
+.login-btn {
+  --background: #009688;
+  --border-radius: 8px;
+  font-weight: 600;
+  text-transform: none;
+  height: 46px;
+}
+
+.volver-btn {
+  --border-color: #009688;
+  --color: #009688;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+
+/* ==========================================================
+   ======= HEADER CPHS (UNIFORME EN TODA LA APP) =============
+   ========================================================== */
+.cphs-toolbar {
+  --background: #009688;
+  --color: #fff;
+  display: flex;
+  align-items: center;
+  height: 56px;          /* altura estándar */
+  padding-left: 4px;
+  position: relative;    /* necesario para centrar toolbar-center */
+}
+
+/* Logo + texto CPHS */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.brand span {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* Título centrado (horizontal + vertical) */
+.toolbar-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.subtitle {
+  font-size: 12px;
+  opacity: 0.95;
+  margin: 0;
+}
+
+/* Si se usa ion-avatar para logos */
+.logo-avatar {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.logo-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

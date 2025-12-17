@@ -1,0 +1,140 @@
+/* Fondo completo */
+.login-bg {
+  --background: none;
+  background: url('/assets/1.png') no-repeat center center / cover;
+  position: relative;
+  height: 100%;
+}
+
+/* Capa oscura para contraste */
+.login-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 0;
+}
+
+/* Centrado del card */
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+  padding-top: 10px; /* 🔹 evita que quede muy pegado arriba */
+}
+
+/* Card principal */
+.login-card {
+  width: 90%;
+  max-width: 380px;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  padding-top: 0;
+}
+
+/* Logo */
+.logo-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.logo-container img {
+  width: 160px;
+  height: auto;
+  object-fit: contain;
+}
+
+/* === Inputs estilo "outlined + floating label" === */
+.outlined-input {
+  --border-color: #d9d9d9;
+  --border-width: 1px;
+  --border-style: solid;
+  --border-radius: 10px;
+  --background: #fff;
+  --highlight-color-focused: #009688; /* color del borde al enfocar */
+  padding: 2px 0;
+  margin-top: 12px;
+
+  --color: #2b2b2b;
+  --placeholder-color: #9aa0a6;
+
+  ion-icon[slot="start"] {
+    margin-inline-start: 8px;
+    margin-inline-end: 6px;
+    font-size: 20px;
+    color: #6b7280;
+  }
+
+  ion-button[slot="end"] {
+    margin-inline-end: 6px;
+  }
+}
+
+/* Hover/focus estilo CetApp GO */
+.outlined-input:hover {
+  --border-color: #bfbfbf;
+}
+.outlined-input:focus-within {
+  --border-color: #009688;
+  box-shadow: 0 0 0 3px rgba(0, 150, 136, 0.12);
+}
+
+/* Nota de error */
+ion-note[color="danger"] {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* Botón principal */
+.login-btn {
+  --background: #009688;
+  --border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-top: 20px;
+  height: 46px;
+  text-transform: none;
+}
+
+/* Línea divisoria */
+.divider {
+  border: none;
+  border-top: 1px solid #e0e0e0;
+  margin: 20px 0;
+  width: 85%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Enlaces */
+.link {
+  color: #009688;
+  text-decoration: none;
+  font-size: 0.9em;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link-strong {
+  color: #009688;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link-strong:hover {
+  text-decoration: underline;
+}
+
+.registro {
+  font-size: 0.95em;
+  color: #333;
+}

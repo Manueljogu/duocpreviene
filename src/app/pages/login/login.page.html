@@ -1,0 +1,81 @@
+<ion-content [fullscreen]="true" class="login-bg">
+  <div class="login-wrapper">
+    <ion-card class="login-card">
+      <!-- Logo -->
+      <div class="logo-container">
+        <img src="assets/2.png" alt="Logo CPHS" />
+      </div>
+
+      <ion-card-content>
+        <form [formGroup]="form" (ngSubmit)="onSubmit()">
+
+          <!-- Usuario = correo (email) -->
+          <ion-input
+            formControlName="usuario"
+            type="email"
+            label="Correo institucional"
+            label-placement="floating"
+            fill="outline"
+            shape="round"
+            autocomplete="email"
+            placeholder="usuario@duocuc.cl"
+            class="outlined-input">
+            <ion-icon name="mail-outline" slot="start"></ion-icon>
+          </ion-input>
+          <ion-note color="danger" *ngIf="submitted && f['usuario'].invalid">
+            Ingresa un correo institucional válido.
+          </ion-note>
+
+          <!-- Contraseña (outlined + floating) -->
+          <ion-input
+            formControlName="contrasena"
+            [type]="showPwd ? 'text' : 'password'"
+            label="Contraseña"
+            label-placement="floating"
+            fill="outline"
+            shape="round"
+            autocomplete="current-password"
+            placeholder="Tu contraseña"
+            class="outlined-input ion-margin-top">
+            <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
+            <ion-button
+              fill="clear"
+              size="small"
+              slot="end"
+              type="button"
+              (click)="togglePwd()"
+              aria-label="Mostrar u ocultar contraseña">
+              <ion-icon [name]="showPwd ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+            </ion-button>
+          </ion-input>
+          <ion-note color="danger" *ngIf="submitted && f['contrasena'].invalid">
+            La contraseña es obligatoria.
+          </ion-note>
+
+          <!-- Enlace olvidé contraseña -->
+          <div class="ion-text-end ion-margin-top">
+            <a [routerLink]="['/recuperar']" class="link">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <!-- Botón principal -->
+          <ion-button
+            expand="block"
+            class="login-btn ion-margin-top"
+            type="submit"
+            [disabled]="form.pending">
+            Iniciar sesión
+          </ion-button>
+        </form>
+
+        <!-- Línea divisoria -->
+        <hr class="divider" />
+
+        <!-- Registro -->
+        <div class="ion-text-center registro">
+          ¿No estás registrado?
+          <a [routerLink]="['/registro']" class="link-strong">Regístrate</a>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+</ion-content>

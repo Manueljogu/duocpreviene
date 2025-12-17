@@ -1,0 +1,246 @@
+<ion-header translucent>
+  <ion-toolbar class="cphs-toolbar">
+    <div slot="start" class="brand">
+      <img src="assets/3.png" alt="Logo CPHS" />
+      <span>CPHS</span>
+    </div>
+
+    <div class="toolbar-center">
+      <div class="title">Nueva Inspección</div>
+      <div class="subtitle">Datos de la ficha y registro de hallazgo</div>
+    </div>
+
+    <!-- 🔽 Botón menú como Inicio -->
+    <ion-buttons slot="end">
+      <ion-button id="ni-menu-trigger" aria-label="Abrir menú">
+        <ion-icon name="menu-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+
+  <!-- ===================== DATOS DE LA FICHA ===================== -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Datos de la ficha</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <form [formGroup]="metaForm">
+        <ion-grid>
+          <ion-row>
+
+            <ion-col size="12" sizeMd="4">
+              <ion-item>
+                <ion-label position="stacked">Fecha *</ion-label>
+                <ion-input type="date" formControlName="fecha"></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="4">
+              <ion-item>
+                <ion-label position="stacked">Hora</ion-label>
+                <ion-input type="time" formControlName="hora"></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="4">
+              <ion-item>
+                <ion-label position="stacked">Tipo</ion-label>
+                <ion-select formControlName="tipo" placeholder="Selecciona un tipo">
+                  <ion-select-option value="Programada">Programada</ion-select-option>
+                  <ion-select-option value="No programada">No programada</ion-select-option>
+                  <ion-select-option value="Seguimiento">Seguimiento</ion-select-option>
+                </ion-select>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item>
+                <ion-label position="stacked">Sede *</ion-label>
+                <ion-select formControlName="sede" placeholder="Selecciona una sede" interface="popover">
+                  <ion-select-option *ngFor="let s of sedes" [value]="s">{{ s }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item>
+                <ion-label position="stacked">Área / Ubicación *</ion-label>
+                <ion-input formControlName="area" placeholder="Ej.: Taller/Lab 201"></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item>
+                <ion-label position="stacked">Inspector(a) *</ion-label>
+                <ion-input formControlName="inspector" placeholder="Nombre y apellido"></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item>
+                <ion-label position="stacked">Acompañante</ion-label>
+                <ion-input formControlName="acompanante"></ion-input>
+              </ion-item>
+            </ion-col>
+
+          </ion-row>
+        </ion-grid>
+      </form>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- ===================== AGREGAR HALLAZGO ===================== -->
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Agregar Hallazgo</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+
+      <form [formGroup]="hForm">
+        <ion-grid>
+          <ion-row>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item>
+                <ion-label position="stacked">Descripción *</ion-label>
+                <ion-textarea formControlName="desc" rows="3"></ion-textarea>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item>
+                <ion-label position="stacked">Acción correctiva *</ion-label>
+                <ion-textarea formControlName="accion" rows="3"></ion-textarea>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="4">
+              <ion-item>
+                <ion-label position="stacked">Criticidad *</ion-label>
+                <ion-select formControlName="criticidad" placeholder="Selecciona criticidad">
+                  <ion-select-option value="Alta">Alta</ion-select-option>
+                  <ion-select-option value="Media">Media</ion-select-option>
+                  <ion-select-option value="Baja">Baja</ion-select-option>
+                </ion-select>
+              </ion-item>
+            </ion-col>
+
+            <!-- ✅ NUEVO: TIPO DE RIESGO -->
+            <ion-col size="12" sizeMd="4">
+              <ion-item>
+                <ion-label position="stacked">Tipo de riesgo *</ion-label>
+                <ion-select formControlName="tipoRiesgo" placeholder="Selecciona tipo de riesgo">
+                  <ion-select-option *ngFor="let tr of tiposRiesgo" [value]="tr">
+                    {{ tr }}
+                  </ion-select-option>
+                </ion-select>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="4">
+              <ion-item>
+                <ion-label position="stacked">Responsable *</ion-label>
+                <ion-input formControlName="responsable"></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="4">
+              <ion-item>
+                <ion-label position="stacked">Fecha compromiso *</ion-label>
+                <ion-input type="date" formControlName="fechaComp"></ion-input>
+              </ion-item>
+            </ion-col>
+
+            <!-- Evidencia -->
+            <ion-col size="12" sizeMd="6">
+              <ion-item class="evidencia-item" lines="full">
+                <ion-label position="stacked">Evidencia (URL/ref o foto)</ion-label>
+                <ion-input formControlName="evidencia" placeholder="Link o archivo"></ion-input>
+
+                <ion-button slot="end" fill="outline" size="small" (click)="fileInputImg.click()">
+                  <ion-icon slot="icon-only" name="camera-outline"></ion-icon>
+                </ion-button>
+
+                <input type="file" #fileInputImg accept="image/*" capture="environment" hidden
+                       (change)="onFileSelected($event)" />
+              </ion-item>
+            </ion-col>
+
+            <ion-col size="12" sizeMd="6">
+              <ion-item>
+                <ion-label position="stacked">Estado</ion-label>
+                <ion-select formControlName="estado" placeholder="Selecciona estado">
+                  <ion-select-option value="Abierto">Abierto</ion-select-option>
+                  <ion-select-option value="En progreso">En progreso</ion-select-option>
+                  <ion-select-option value="Cerrado">Cerrado</ion-select-option>
+                </ion-select>
+              </ion-item>
+            </ion-col>
+
+          </ion-row>
+        </ion-grid>
+      </form>
+
+      <!-- ===================== BOTONES ===================== -->
+      <ion-button expand="block" size="large" (click)="onAgregar()" class="btn-cphs">
+        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+        Agregar hallazgo
+      </ion-button>
+
+
+      <ion-button expand="block" fill="outline" color="medium" (click)="goInicio()">
+        <ion-icon slot="start" name="home-outline"></ion-icon>
+        Volver al inicio
+      </ion-button>
+
+    </ion-card-content>
+  </ion-card>
+
+</ion-content>
+
+<!-- 🔽 Popover de usuario igual que en Inicio -->
+<ion-popover
+  trigger="ni-menu-trigger"
+  triggerAction="click"
+  side="bottom"
+  alignment="center"
+  [dismissOnSelect]="true">
+
+  <ng-template>
+    <ion-content class="menu-popover">
+      <div class="dropdown-logo">
+        <img src="assets/2.png" alt="Logo CPHS" />
+      </div>
+
+      <ion-list lines="none">
+        <ion-item button (click)="goToUsuario()">
+          <ion-icon name="person-circle-outline" slot="start"></ion-icon>
+          <ion-label>{{ nombre || 'Usuario' }}</ion-label>
+        </ion-item>
+
+        <ion-item button (click)="goInicio()">
+          <ion-icon name="home-outline" slot="start"></ion-icon>
+          <ion-label>Inicio</ion-label>
+        </ion-item>
+
+        <ion-item button (click)="goToNuevaInspeccion()">
+          <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+          <ion-label>Nueva inspección</ion-label>
+        </ion-item>
+
+        <ion-item button (click)="goToHistorial()">
+          <ion-icon name="time-outline" slot="start"></ion-icon>
+          <ion-label>Historial</ion-label>
+        </ion-item>
+
+        <ion-item button detail="false" (click)="cerrarSesion()">
+          <ion-icon name="log-out-outline" slot="start"></ion-icon>
+          <ion-label color="danger">Cerrar sesión</ion-label>
+        </ion-item>
+      </ion-list>
+    </ion-content>
+  </ng-template>
+</ion-popover>
