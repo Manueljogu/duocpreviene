@@ -4,14 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 
-interface User {
-  nombre: string;
-  apellido: string;
-  email: string;
-  contrasena: string;
-  avatarInitials?: string;
-  avatarColor?: string;
-}
+import { supabase } from '../../core/supabase.client';
 
 @Component({
   standalone: true,
@@ -64,73 +57,92 @@ export class RegistroPage implements OnInit {
     return palette[idx];
   }
 
+  private async present(message: string, color: 'success' | 'warning' | 'danger' | 'medium' = 'medium', duration = 2200) {
+    const t = await this.toast.create({ message, duration, color, position: 'top' });
+    await t.present();
+  }
+
   async onSubmit() {
     this.submitted = true;
 
     if (this.form.invalid) {
-      const t = await this.toast.create({
-        message: 'Completa todos los campos correctamente.',
-        duration: 2000,
-        color: 'warning',
-        position: 'top'
-      });
-      await t.present();
+      await this.present('Completa todos los campos correctamente.', 'warning', 2000);
       return;
     }
 
     const { nombre, apellido, usuario, contrasena } = this.form.value;
 
-    const email = String(usuario || '').trim();
-    const displayName = `${(nombre || '').trim()} ${(apellido || '').trim()}`.trim() || email;
+    const email = String(usuario || '').trim().toLowerCase();
+    const password = String(contrasena || '');
+    const displayName = `${String(nombre || '').trim()} ${String(apellido || '').trim()}`.trim() || email;
+
     const avatarInitials = this.getInitials(displayName || email);
     const avatarColor = this.colorFromString(displayName || email);
 
-    // Leer usuarios existentes
-    let users: User[] = [];
     try {
-      users = JSON.parse(localStorage.getItem('users') || '[]');
-    } catch {
-      users = [];
+      // 1) Crear usuario en Supabase Auth
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            nombre: String(nombre || '').trim(),
+            apellido: String(apellido || '').trim(),
+            display_name: displayName,
+            avatar_initials: avatarInitials,
+            avatar_color: avatarColor
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      const userId = data.user?.id;
+      if (!userId) {
+        // Esto puede pasar si hay confirmación de email activada
+        await this.present('Usuario creado. Revisa tu correo para confirmar y luego inicia sesión.', 'success', 2800);
+        this.router.navigateByUrl('/login', { replaceUrl: true });
+        return;
+      }
+
+      // 2) Crear/actualizar perfil en tabla profiles (si existe)
+      // (si no existe la tabla, este bloque fallará: me dices y lo ajustamos)
+      const { error: profileErr } = await supabase
+        .from('profiles')
+        .upsert({
+          id: userId,
+          email,
+          nombre: String(nombre || '').trim(),
+          apellido: String(apellido || '').trim(),
+          display_name: displayName,
+          avatar_initials: avatarInitials,
+          avatar_color: avatarColor,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+
+      // Si falla profiles, no bloqueamos el registro (Auth ya está creado)
+      if (profileErr) {
+        console.warn('No se pudo upsert en profiles:', profileErr.message);
+      }
+
+      await this.present('✅ Usuario registrado correctamente. Ahora puedes iniciar sesión.', 'success', 2400);
+
+      // IMPORTANTE: No guardamos "users" en localStorage.
+      // Solo guardamos lastEmail para comodidad.
+      localStorage.setItem('lastEmail', email);
+
+      this.router.navigateByUrl('/login', { replaceUrl: true });
+    } catch (e: any) {
+      const msg = String(e?.message ?? '');
+
+      // Mensajes comunes de Supabase
+      if (msg.toLowerCase().includes('user already registered')) {
+        await this.present('Ese correo ya está registrado. Intenta iniciar sesión.', 'warning', 2600);
+        this.router.navigateByUrl('/login', { replaceUrl: true });
+        return;
+      }
+
+      await this.present('❌ No se pudo registrar: ' + (msg || 'error desconocido'), 'danger', 3000);
     }
-    if (!Array.isArray(users)) users = [];
-
-    // Crear/actualizar usuario
-    const idx = users.findIndex(
-      u => (u.email || '').toLowerCase() === email.toLowerCase()
-    );
-
-    const nuevo: User = {
-      nombre: (nombre || '').trim(),
-      apellido: (apellido || '').trim(),
-      email,
-      contrasena,
-      avatarInitials,
-      avatarColor
-    };
-
-    if (idx >= 0) {
-      users[idx] = nuevo;       // actualizar existente
-    } else {
-      users.push(nuevo);        // agregar nuevo
-    }
-
-    localStorage.setItem('users', JSON.stringify(users));
-
-    // Datos para mostrar en Inicio
-    localStorage.setItem('displayName', displayName);
-    localStorage.setItem('avatarInitials', avatarInitials);
-    localStorage.setItem('avatarColor', avatarColor);
-    localStorage.setItem('nombre', displayName);
-    localStorage.setItem('lastEmail', email);
-
-    const t = await this.toast.create({
-      message: 'Usuario registrado correctamente.',
-      duration: 2200,
-      color: 'success',
-      position: 'top'
-    });
-    await t.present();
-
-    this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 }

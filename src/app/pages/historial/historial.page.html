@@ -1,4 +1,4 @@
-<ion-header translucent>
+<ion-header translucent="true">
   <ion-toolbar class="cphs-toolbar">
     <div slot="start" class="brand">
       <img src="assets/3.png" alt="Logo CPHS" />
@@ -24,14 +24,24 @@
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <ion-card-title style="margin:0;">Hallazgos registrados</ion-card-title>
 
-        <ion-searchbar class="hallazgos-search" placeholder="Buscar por fecha, descripción, responsable, estado..."
-          [(ngModel)]="q" (ionInput)="filter()" style="flex:1 1 220px;">
+        <ion-searchbar class="hallazgos-search"
+          placeholder="Buscar por fecha, inspector, descripción, responsable, estado..." [(ngModel)]="q"
+          (ionInput)="filter()" style="flex:1 1 220px;">
         </ion-searchbar>
 
-        <ion-button color="medium" fill="outline" (click)="goInicio()">
-          <ion-icon slot="start" name="home-outline"></ion-icon>
-          Volver al inicio
-        </ion-button>
+        <!-- ✅ NUEVO: Filtro criticidad -->
+        <ion-item lines="none" class="crit-filter" style="min-width:220px;">
+          <ion-label>Criticidad</ion-label>
+          <ion-select interface="popover" [(ngModel)]="criticidadFiltro" (ionChange)="filter()">
+            <ion-select-option value="Todas">Todas</ion-select-option>
+            <ion-select-option value="Alta">Alta</ion-select-option>
+            <ion-select-option value="Media">Media</ion-select-option>
+            <ion-select-option value="Baja">Baja</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+
+
         <ion-button class="btn-cphs" (click)="onExportXLSX()">
           <ion-icon slot="start" name="download-outline"></ion-icon>
           Exportar Excel
@@ -47,6 +57,10 @@
         <div class="hallazgos-grid hallazgos-head">
           <div>#</div>
           <div>Fecha</div>
+
+          <!-- ✅ NUEVO: Inspector entre Fecha y Descripción -->
+          <div>Inspector</div>
+
           <div>Descripción</div>
           <div>Acción</div>
           <div>Tipo de riesgo</div>
@@ -63,6 +77,10 @@
 
           <div>{{ i + 1 }}</div>
           <div>{{ h.fechaHallazgo }}</div>
+
+          <!-- ✅ NUEVO: Inspector -->
+          <div class="wrap">{{ h.inspector }}</div>
+
           <div class="wrap">{{ h.desc }}</div>
           <div class="wrap">{{ h.accion }}</div>
           <div class="wrap">{{ h.tipoRiesgo }}</div>
@@ -86,11 +104,18 @@
 
           <div class="ta-right">
             <ion-buttons>
+              <!-- ✅ Ver detalle inspección -->
+              <ion-button size="small" (click)="verInspeccion(i)" aria-label="Ver detalle">
+                <ion-icon name="eye-outline"></ion-icon>
+              </ion-button>
+
               <ion-button size="small" (click)="moveUp(i)">⬆️</ion-button>
               <ion-button size="small" (click)="moveDown(i)">⬇️</ion-button>
+
               <ion-button size="small" (click)="editarEstado(i)">
                 <ion-icon name="create-outline"></ion-icon>
               </ion-button>
+
               <ion-button size="small" color="danger" (click)="remove(i)">
                 <ion-icon name="trash-outline"></ion-icon>
               </ion-button>

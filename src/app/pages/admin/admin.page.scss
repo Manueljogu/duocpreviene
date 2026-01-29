@@ -1,0 +1,184 @@
+/* ===========================
+   Admin (Gestión de Usuarios)
+   Estilo CPHS - consistente
+   =========================== */
+
+/* Toolbar (igual que el resto) */
+.cphs-toolbar {
+  --background: #00897B; /* teal CPHS */
+  --color: #ffffff;
+  --min-height: 64px;
+  padding: 6px 10px;
+
+  ion-button,
+  ion-icon {
+    color: #ffffff;
+  }
+}
+
+/* Centrado real del título */
+.toolbar-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: 70%;
+  pointer-events: none;
+}
+
+.title {
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .2px;
+  line-height: 1.1;
+}
+
+.subtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.9;
+  line-height: 1.1;
+}
+
+/* Fondo general (suave y limpio) */
+ion-content {
+  --background: #f6f7f9;
+}
+
+/* Card principal */
+ion-card {
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  margin-top: 10px;
+}
+
+ion-card-title {
+  font-weight: 800;
+}
+
+ion-card-subtitle {
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
+/* Buscador */
+ion-item {
+  --border-radius: 14px;
+  --background: #ffffff;
+  --inner-padding-end: 10px;
+  --inner-padding-start: 10px;
+  margin-top: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+ion-input {
+  font-size: 14px;
+}
+
+/* Lista de usuarios */
+ion-list {
+  margin-top: 10px;
+  background: transparent;
+}
+
+ion-item::part(native) {
+  border-radius: 14px;
+}
+
+/* Ajustes del label (Nombre + email) */
+ion-label h2 {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1f2937;
+}
+
+ion-label p {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* Badge de rol */
+ion-badge {
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  font-size: 11px;
+}
+
+/* Select rol (estilo compacto) */
+ion-select {
+  max-width: 145px;
+  font-size: 13px;
+  padding-left: 10px;
+  --placeholder-color: #6b7280;
+}
+
+/* Micro animación suave al tocar items */
+ion-item {
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+ion-item:active {
+  transform: scale(0.995);
+}
+
+/* Estado vacío */
+.empty {
+  text-align: center;
+  opacity: 0.75;
+  padding: 14px 0;
+  font-size: 13px;
+}
+
+/* Responsive: en pantallas grandes, centra card */
+@media (min-width: 992px) {
+  ion-card {
+    max-width: 980px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* ===== Toolbar (igual al resto) ===== */
+.cphs-toolbar {
+  --background: #009688;
+  --color: #fff;
+  display: flex;
+  align-items: center;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+.brand span {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.toolbar-center {
+  margin: 0 auto;
+  text-align: center;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.subtitle {
+  font-size: 12px;
+  opacity: 0.95;
+}

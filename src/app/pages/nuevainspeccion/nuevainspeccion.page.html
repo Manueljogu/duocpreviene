@@ -10,7 +10,6 @@
       <div class="subtitle">Datos de la ficha y registro de hallazgo</div>
     </div>
 
-    <!-- 🔽 Botón menú como Inicio -->
     <ion-buttons slot="end">
       <ion-button id="ni-menu-trigger" aria-label="Abrir menú">
         <ion-icon name="menu-outline"></ion-icon>
@@ -128,7 +127,6 @@
               </ion-item>
             </ion-col>
 
-            <!-- ✅ NUEVO: TIPO DE RIESGO -->
             <ion-col size="12" sizeMd="4">
               <ion-item>
                 <ion-label position="stacked">Tipo de riesgo *</ion-label>
@@ -154,7 +152,6 @@
               </ion-item>
             </ion-col>
 
-            <!-- Evidencia -->
             <ion-col size="12" sizeMd="6">
               <ion-item class="evidencia-item" lines="full">
                 <ion-label position="stacked">Evidencia (URL/ref o foto)</ion-label>
@@ -190,7 +187,6 @@
         Agregar hallazgo
       </ion-button>
 
-
       <ion-button expand="block" fill="outline" color="medium" (click)="goInicio()">
         <ion-icon slot="start" name="home-outline"></ion-icon>
         Volver al inicio
@@ -201,7 +197,6 @@
 
 </ion-content>
 
-<!-- 🔽 Popover de usuario igual que en Inicio -->
 <ion-popover
   trigger="ni-menu-trigger"
   triggerAction="click"

@@ -4,47 +4,29 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
+import { supabase } from '../../core/supabase.client';
+
 type Criticidad = 'Alta' | 'Media' | 'Baja';
 type Estado = 'Abierto' | 'En progreso' | 'Cerrado';
-type TipoRiesgo = 'Físico' | 'Químico' | 'Biológico' | 'Ergonómico' | 'Mecánicos' | 'Psicosociales';
-
-interface Hallazgo {
-  desc: string;
-  accion: string;
-  tipoRiesgo?: TipoRiesgo | string;   // ✅ NUEVO
-  criticidad: Criticidad;
-  responsable: string;
-  fechaComp: string;
-  evidencia?: string;
-  estado?: Estado;
-}
-
-interface StoredInspection {
-  meta: {
-    fecha?: string;
-    hora?: string;
-    tipo?: string;
-    sede?: string;
-    area?: string;
-    inspector?: string;
-    acompanante?: string;
-  };
-  hallazgos: Hallazgo[];
-  savedAt: string;
-}
 
 interface Row {
   fechaHallazgo: string;
+
+  // ✅ NUEVO
+  inspector: string;
+
   desc: string;
   accion: string;
-  tipoRiesgo?: string;               // ✅ NUEVO
+  tipoRiesgo?: string;
   criticidad: Criticidad;
+
   responsable: string;
   fechaComp: string;
   estado?: Estado;
   evidencia?: string;
-  __key: string;
-  __hindex: number;
+
+  __hallazgoId: string;
+  __inspeccionId: string;
 }
 
 @Component({
@@ -56,11 +38,13 @@ interface Row {
 })
 export class HistorialPage implements OnInit {
   q = '';
+
+  // ✅ NUEVO: filtro criticidad
+  criticidadFiltro: 'Todas' | Criticidad = 'Todas';
+
   rows: Row[] = [];
   filtrados: Row[] = [];
-  private store = new Map<string, StoredInspection>();
 
-  // ✅ Nombre para dropdown (si ya lo estás usando)
   nombre: string = 'Usuario';
 
   constructor(
@@ -70,8 +54,16 @@ export class HistorialPage implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadFromStorage();
+    this.setNombreActual();
+    this.loadFromSupabase();
+  }
 
+  ionViewWillEnter() {
+    this.setNombreActual();
+    this.loadFromSupabase();
+  }
+
+  private setNombreActual() {
     const displayName =
       (localStorage.getItem('displayName') ||
         localStorage.getItem('nombre') ||
@@ -79,80 +71,53 @@ export class HistorialPage implements OnInit {
     this.nombre = displayName || 'Usuario';
   }
 
-  ionViewWillEnter() {
-    this.loadFromStorage();
-  }
-
-  goInicio() {
-    this.router.navigateByUrl('/inicio');
-  }
-
-  // ✅ hooks dropdown (si ya los tienes en html)
+  goInicio() { this.router.navigateByUrl('/inicio'); }
   goToUsuario() { this.router.navigateByUrl('/perfil'); }
   goToNuevaInspeccion() { this.router.navigateByUrl('/nuevainspeccion'); }
   goToHistorial() { this.router.navigateByUrl('/historial'); }
-  cerrarSesion() {
-    localStorage.removeItem('token');
+
+  verInspeccion(i: number) {
+    const row = this.filtrados[i];
+    this.router.navigateByUrl(`/inspeccion/${row.__inspeccionId}`);
+  }
+
+  async cerrarSesion() {
+    await supabase.auth.signOut();
     this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
-  private loadFromStorage() {
-    this.rows = [];
-    this.store.clear();
-
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i) || '';
-      if (!k.startsWith('cphs_inspeccion')) continue;
-
-      try {
-        const val = localStorage.getItem(k);
-        if (!val) continue;
-
-        const obj: StoredInspection = JSON.parse(val);
-        this.store.set(k, obj);
-
-        const fechaMeta = obj?.meta?.fecha ?? '';
-
-        obj.hallazgos?.forEach((h, idx) => {
-          this.rows.push({
-            fechaHallazgo: fechaMeta,
-            desc: h.desc ?? '',
-            accion: h.accion ?? '',
-            tipoRiesgo: (h.tipoRiesgo as any) ?? '',     // ✅ NUEVO
-            criticidad: (h.criticidad as Criticidad) ?? 'Media',
-            responsable: h.responsable ?? '',
-            fechaComp: h.fechaComp ?? '',
-            estado: (h.estado as Estado) ?? 'Abierto',
-            evidencia: h.evidencia ?? '',
-            __key: k,
-            __hindex: idx,
-          });
-        });
-      } catch {
-        // ignorar registros inválidos
-      }
-    }
-
-    this.rows.sort((a, b) => (b.fechaHallazgo || '').localeCompare(a.fechaHallazgo || ''));
-    this.filter();
+  private toISODate(v?: string): string {
+    if (!v) return '';
+    return String(v).slice(0, 10);
   }
 
-  filter() {
-    const t = (this.q || '').toLowerCase().trim();
-    if (!t) {
-      this.filtrados = [...this.rows];
-      return;
-    }
+  private criticidadFromDb(v: any): Criticidad {
+    const s = String(v ?? '').toLowerCase();
+    if (s === 'alta') return 'Alta';
+    if (s === 'baja') return 'Baja';
+    return 'Media';
+  }
 
-    this.filtrados = this.rows.filter(r =>
-      (r.fechaHallazgo || '').toLowerCase().includes(t) ||
-      (r.desc || '').toLowerCase().includes(t) ||
-      (r.accion || '').toLowerCase().includes(t) ||
-      (r.tipoRiesgo || '').toLowerCase().includes(t) ||   // ✅ NUEVO
-      (r.responsable || '').toLowerCase().includes(t) ||
-      (r.estado || '').toLowerCase().includes(t) ||
-      (r.fechaComp || '').toLowerCase().includes(t)
-    );
+  private estadoFromDb(v: any): Estado {
+    const s = String(v ?? '').toLowerCase();
+    if (s === 'cerrado' || s === 'cerrada') return 'Cerrado';
+    if (s === 'en_proceso' || s === 'en progreso' || s === 'proceso') return 'En progreso';
+    return 'Abierto';
+  }
+
+  private estadoToDb(v: Estado): 'abierto' | 'en_proceso' | 'cerrado' {
+    if (v === 'Cerrado') return 'cerrado';
+    if (v === 'En progreso') return 'en_proceso';
+    return 'abierto';
+  }
+
+  private async presentToast(
+    message: string,
+    color: 'success' | 'warning' | 'danger' | 'medium' = 'medium',
+    duration = 2000
+  ) {
+    const t = await this.toast.create({ message, duration, color, position: 'top' });
+    await t.present();
   }
 
   chipColor(c: Criticidad): string {
@@ -164,6 +129,98 @@ export class HistorialPage implements OnInit {
   isBase64Image(value?: string): boolean {
     if (!value) return false;
     return /^data:image\/(png|jpeg|jpg|webp);base64,/.test(value);
+  }
+
+  private async loadFromSupabase() {
+    try {
+      const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+      if (sessionErr) throw sessionErr;
+      if (!sessionData.session) {
+        await this.presentToast('Sesión expirada. Inicia sesión nuevamente.', 'warning', 2200);
+        this.router.navigateByUrl('/login', { replaceUrl: true });
+        return;
+      }
+
+      // ✅ Traemos inspector directamente desde inspecciones
+      const { data: insp, error: inspErr } = await supabase
+        .from('inspecciones')
+        .select('id, fecha, created_at, inspector')
+        .order('created_at', { ascending: false });
+
+      if (inspErr) throw inspErr;
+
+      const fechaPorInspeccion = new Map<string, string>();
+      const inspectorPorInspeccion = new Map<string, string>();
+
+      (insp ?? []).forEach((i: any) => {
+        const id = String(i.id);
+        const fecha = this.toISODate(i.fecha) || this.toISODate(i.created_at);
+        fechaPorInspeccion.set(id, fecha);
+
+        const inspector = String(i.inspector ?? '').trim();
+        inspectorPorInspeccion.set(id, inspector || 'No asignado');
+      });
+
+      const { data: hall, error: hallErr } = await supabase
+        .from('hallazgos')
+        .select('id, inspeccion_id, titulo, descripcion, categoria, criticidad, estado, responsable, fecha_compromiso, evidencia, created_at')
+        .order('created_at', { ascending: false });
+
+      if (hallErr) throw hallErr;
+
+      this.rows = (hall ?? []).map((h: any) => {
+        const inspeccionId = String(h.inspeccion_id);
+        const fecha = fechaPorInspeccion.get(inspeccionId) || this.toISODate(h.created_at);
+        const inspector = inspectorPorInspeccion.get(inspeccionId) || 'No asignado';
+
+        return {
+          fechaHallazgo: fecha || '',
+          inspector,
+
+          desc: h.titulo ?? '',
+          accion: h.descripcion ?? '',
+          tipoRiesgo: h.categoria ?? '',
+          criticidad: this.criticidadFromDb(h.criticidad),
+
+          responsable: h.responsable ?? '',
+          fechaComp: h.fecha_compromiso ? String(h.fecha_compromiso) : '',
+          estado: this.estadoFromDb(h.estado),
+          evidencia: h.evidencia ?? '',
+
+          __hallazgoId: String(h.id),
+          __inspeccionId: inspeccionId,
+        };
+      });
+
+      this.filter();
+    } catch (e: any) {
+      await this.presentToast('❌ Error cargando historial: ' + (e?.message ?? 'desconocido'), 'danger', 3500);
+      this.rows = [];
+      this.filtrados = [];
+    }
+  }
+
+  filter() {
+    const t = (this.q || '').toLowerCase().trim();
+
+    this.filtrados = this.rows.filter(r => {
+      const pasaCriticidad =
+        this.criticidadFiltro === 'Todas' ? true : r.criticidad === this.criticidadFiltro;
+
+      if (!pasaCriticidad) return false;
+      if (!t) return true;
+
+      return (
+        (r.fechaHallazgo || '').toLowerCase().includes(t) ||
+        (r.inspector || '').toLowerCase().includes(t) ||
+        (r.desc || '').toLowerCase().includes(t) ||
+        (r.accion || '').toLowerCase().includes(t) ||
+        (r.tipoRiesgo || '').toLowerCase().includes(t) ||
+        (r.responsable || '').toLowerCase().includes(t) ||
+        (r.estado || '').toLowerCase().includes(t) ||
+        (r.fechaComp || '').toLowerCase().includes(t)
+      );
+    });
   }
 
   moveUp(i: number) {
@@ -190,6 +247,7 @@ export class HistorialPage implements OnInit {
 
   async editarEstado(i: number) {
     const row = this.filtrados[i];
+
     const alert = await this.alert.create({
       header: 'Editar estado',
       inputs: [
@@ -202,18 +260,31 @@ export class HistorialPage implements OnInit {
         {
           text: 'Guardar',
           handler: async (value: Estado) => {
-            row.estado = value;
-            await this.persistRow(row);
-            (await this.toast.create({ message: 'Estado actualizado.', duration: 1200 })).present();
+            try {
+              const { error } = await supabase
+                .from('hallazgos')
+                .update({ estado: this.estadoToDb(value) })
+                .eq('id', row.__hallazgoId);
+
+              if (error) throw error;
+
+              row.estado = value;
+              this.filter();
+              await this.presentToast('Estado actualizado.', 'success', 1400);
+            } catch (e: any) {
+              await this.presentToast('❌ No se pudo actualizar: ' + (e?.message ?? 'desconocido'), 'danger', 2600);
+            }
           },
         },
       ],
     });
+
     await alert.present();
   }
 
   async remove(i: number) {
     const row = this.filtrados[i];
+
     const alert = await this.alert.create({
       header: 'Eliminar hallazgo',
       message: '¿Deseas eliminar este hallazgo del historial?',
@@ -223,51 +294,46 @@ export class HistorialPage implements OnInit {
           text: 'Eliminar',
           role: 'destructive',
           handler: async () => {
-            const bi = this.rows.indexOf(row);
-            if (bi >= 0) this.rows.splice(bi, 1);
+            try {
+              const { error } = await supabase
+                .from('hallazgos')
+                .delete()
+                .eq('id', row.__hallazgoId);
 
-            const stored = this.store.get(row.__key);
-            if (stored && stored.hallazgos[row.__hindex]) {
-              stored.hallazgos.splice(row.__hindex, 1);
-              localStorage.setItem(row.__key, JSON.stringify(stored));
-              this.loadFromStorage();
-            } else {
+              if (error) throw error;
+
+              this.rows = this.rows.filter(r => r.__hallazgoId !== row.__hallazgoId);
               this.filter();
+              await this.presentToast('Hallazgo eliminado.', 'success', 1400);
+            } catch (e: any) {
+              await this.presentToast('❌ No se pudo eliminar: ' + (e?.message ?? 'desconocido'), 'danger', 2600);
             }
-
-            (await this.toast.create({ message: 'Hallazgo eliminado.', duration: 1200, color: 'success' })).present();
           },
         },
       ],
     });
+
     await alert.present();
   }
 
   onExportXLSX() {
     const headers = [
-      'N°',
-      'Fecha hallazgo',
-      'Descripción',
-      'Acción',
-      'Tipo de riesgo',     // ✅ NUEVO
-      'Criticidad',
-      'Responsable',
-      'Fecha compromiso',
-      'Estado',
-      'Evidencia',
+      'N°', 'Fecha', 'Inspector', 'Descripción', 'Acción', 'Tipo de riesgo',
+      'Criticidad', 'Responsable', 'Compromiso', 'Estado', 'Evidencia'
     ];
 
     const lines = this.filtrados.map((r, i) => ([
       (i + 1).toString(),
       r.fechaHallazgo || '',
+      r.inspector || '',
       r.desc || '',
       r.accion || '',
-      r.tipoRiesgo || '',   // ✅ NUEVO
+      r.tipoRiesgo || '',
       r.criticidad || '',
       r.responsable || '',
       r.fechaComp || '',
       r.estado || '',
-      r.evidencia ? 'Sí (imagen o enlace)' : ''
+      r.evidencia ? 'Sí' : ''
     ]));
 
     const csv = [headers, ...lines]
@@ -289,23 +355,5 @@ export class HistorialPage implements OnInit {
   private csvEscape(val: any): string {
     const s = (val ?? '').toString().replace(/"/g, '""');
     return /[";\n]/.test(s) ? `"${s}"` : s;
-  }
-
-  private async persistRow(row: Row) {
-    const stored = this.store.get(row.__key);
-    if (!stored) return;
-    const h = stored.hallazgos[row.__hindex];
-    if (!h) return;
-
-    h.desc = row.desc;
-    h.accion = row.accion;
-    h.tipoRiesgo = row.tipoRiesgo as any;     // ✅ NUEVO
-    h.criticidad = row.criticidad;
-    h.responsable = row.responsable;
-    h.fechaComp = row.fechaComp;
-    h.estado = row.estado;
-    h.evidencia = row.evidencia;
-
-    localStorage.setItem(row.__key, JSON.stringify(stored));
   }
 }

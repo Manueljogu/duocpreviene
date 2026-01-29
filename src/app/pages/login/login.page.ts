@@ -4,14 +4,10 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
-interface User {
-  nombre: string;
-  apellido: string;
-  email: string;
-  contrasena: string;
-  avatarInitials?: string;
-  avatarColor?: string;
-}
+import { AuthService } from '../../core/auth.service';
+import { supabase } from '../../core/supabase.client';
+
+type Role = 'admin' | 'inspector';
 
 @Component({
   standalone: true,
@@ -28,14 +24,26 @@ export class LoginPage implements OnInit {
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private toast: ToastController
+    private toast: ToastController,
+    private auth: AuthService
   ) {}
 
-  ngOnInit() {
+  async ngOnInit() {
     this.form = this.fb.group({
-      usuario: ['', [Validators.required, Validators.email]],  // correo
+      usuario: ['', [Validators.required, Validators.email]],
       contrasena: ['', Validators.required],
     });
+
+    // ✅ Si ya hay sesión, entra directo y carga rol/usuario
+    try {
+      const session = await this.auth.getSession();
+      if (session?.user) {
+        await this.loadProfileAndCache(session.user.id, session.user.email ?? '');
+        this.router.navigate(['/inicio']);
+      }
+    } catch {
+      // No hacemos nada si falla
+    }
   }
 
   get f() { return this.form.controls; }
@@ -66,78 +74,102 @@ export class LoginPage implements OnInit {
     return palette[idx];
   }
 
+  private async presentToast(
+    message: string,
+    color: 'warning' | 'danger' | 'success' | 'medium' = 'medium',
+    duration = 2200
+  ) {
+    const t = await this.toast.create({
+      message,
+      duration,
+      color,
+      position: 'top'
+    });
+    await t.present();
+  }
+
+  /**
+   * ✅ Carga perfil (display_name/nombre/apellido/role) desde profiles
+   * y guarda caché en localStorage para UI.
+   */
+  private async loadProfileAndCache(userId: string, email: string) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('display_name, nombre, apellido, role, email')
+      .eq('id', userId)
+      .maybeSingle();
+
+    // Nombre para UI
+    const fromProfile =
+      (!error && data)
+        ? (String(data.display_name || '').trim() ||
+           `${String(data.nombre || '').trim()} ${String(data.apellido || '').trim()}`.trim())
+        : '';
+
+    const fallbackFromEmail = this.titleCase(
+      String(email || '').split('@')[0].replace(/[.\-_]/g, ' ')
+    ).trim();
+
+    const displayName = (fromProfile || fallbackFromEmail || 'Usuario').trim();
+
+    // Rol para UI (seguro)
+    const roleRaw = String((data as any)?.role ?? 'inspector').toLowerCase();
+    const role: Role = (roleRaw === 'admin') ? 'admin' : 'inspector';
+
+    // Avatar UI
+    const avatarInitials = this.getInitialsFromText(displayName || email);
+    const avatarColor = this.colorFromString(displayName || email);
+
+    // Cache UI
+    localStorage.setItem('displayName', displayName);
+    localStorage.setItem('avatarInitials', avatarInitials);
+    localStorage.setItem('avatarColor', avatarColor);
+    localStorage.setItem('nombre', displayName); // compat
+    localStorage.setItem('lastEmail', String(email));
+    localStorage.setItem('currentUserEmail', String(email));
+    localStorage.setItem('currentUserId', String(userId));
+    localStorage.setItem('currentUserRole', role);
+    localStorage.setItem('isAdmin', role === 'admin' ? 'true' : 'false'); // ✅ útil para UI rápida
+  }
+
   async onSubmit() {
     this.submitted = true;
 
     if (this.form.invalid) {
-      const t = await this.toast.create({
-        message: 'Completa los campos requeridos.',
-        duration: 2000,
-        color: 'warning',
-        position: 'top'
-      });
-      await t.present();
+      await this.presentToast('Completa los campos requeridos.', 'warning', 2000);
       return;
     }
 
     const { usuario, contrasena } = this.form.value;
+    const email = String(usuario).trim().toLowerCase();
+    const password = String(contrasena);
 
-    // Cargar usuarios desde localStorage
-    let users: User[] = [];
     try {
-      users = JSON.parse(localStorage.getItem('users') || '[]');
-    } catch {
-      users = [];
+      const res = await this.auth.signIn(email, password);
+      const user = res.user;
+
+      if (!user) {
+        await this.presentToast('No se pudo iniciar sesión. Intenta nuevamente.', 'danger');
+        return;
+      }
+
+      await this.loadProfileAndCache(user.id, user.email ?? email);
+
+      await this.presentToast('✅ Sesión iniciada', 'success', 1200);
+      this.router.navigate(['/inicio']);
+    } catch (e: any) {
+      const msg = String(e?.message ?? '');
+
+      if (msg.toLowerCase().includes('invalid login credentials')) {
+        await this.presentToast('Correo o contraseña incorrectos.', 'danger');
+        return;
+      }
+      if (msg.toLowerCase().includes('email not confirmed')) {
+        await this.presentToast('Debes confirmar tu correo antes de ingresar.', 'warning', 2600);
+        return;
+      }
+
+      await this.presentToast(`Error: ${msg || 'desconocido'}`, 'danger', 2600);
     }
-
-    // Buscar por email
-    const found = users.find(
-      u => u.email?.toLowerCase() === String(usuario).toLowerCase()
-    );
-
-    if (!found) {
-      const t = await this.toast.create({
-        message: 'No existe un usuario registrado con ese correo.',
-        duration: 2200,
-        color: 'danger',
-        position: 'top'
-      });
-      await t.present();
-      return;
-    }
-
-    // Verificar contraseña
-    if (found.contrasena !== contrasena) {
-      const t = await this.toast.create({
-        message: 'Contraseña incorrecta.',
-        duration: 2200,
-        color: 'danger',
-        position: 'top'
-      });
-      await t.present();
-      return;
-    }
-
-    // OK: credenciales correctas
-    let displayName = '';
-    if (found.nombre || found.apellido) {
-      displayName = `${found.nombre ?? ''} ${found.apellido ?? ''}`.trim();
-    } else {
-      const local = String(usuario).split('@')[0].replace(/[.\-_]/g, ' ');
-      displayName = this.titleCase(local).trim();
-    }
-
-    const avatarInitials = found.avatarInitials || this.getInitialsFromText(displayName || usuario);
-    const avatarColor    = found.avatarColor    || this.colorFromString(displayName || usuario);
-
-    // Guardar datos de sesión / perfil
-    localStorage.setItem('displayName', displayName);
-    localStorage.setItem('avatarInitials', avatarInitials);
-    localStorage.setItem('avatarColor', avatarColor);
-    localStorage.setItem('nombre', displayName); // compat antiguos
-    localStorage.setItem('lastEmail', String(usuario));
-    localStorage.setItem('currentUserEmail', String(usuario));  // 👈 clave para Perfil
-
-    this.router.navigate(['/inicio']);
   }
 }

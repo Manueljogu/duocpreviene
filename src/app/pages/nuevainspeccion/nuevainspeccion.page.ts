@@ -4,6 +4,9 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
+import { InspeccionesService } from '../../core/inspecciones.service';
+import { supabase } from '../../core/supabase.client';
+
 type Criticidad = 'Alta' | 'Media' | 'Baja';
 type Estado = 'Abierto' | 'En progreso' | 'Cerrado';
 type TipoRiesgo = 'Físico' | 'Químico' | 'Biológico' | 'Ergonómico' | 'Mecánico' | 'Psicosocial';
@@ -12,7 +15,7 @@ interface Hallazgo {
   desc: string;
   accion: string;
   criticidad: Criticidad;
-  tipoRiesgo: TipoRiesgo;   // ✅ NUEVO
+  tipoRiesgo: TipoRiesgo;
   responsable: string;
   fechaComp: string;        // ISO yyyy-mm-dd
   evidencia?: string;       // URL o dataURL de imagen
@@ -42,7 +45,6 @@ export class NuevainspeccionPage implements OnInit {
     'Viña del Mar', 'Campus Arauco', 'Campus Nacimiento','San Andrés de Concepción'
   ];
 
-  // ✅ NUEVO: opciones para el select
   tiposRiesgo: TipoRiesgo[] = [
     'Físico',
     'Químico',
@@ -54,17 +56,17 @@ export class NuevainspeccionPage implements OnInit {
 
   hallazgos: Hallazgo[] = [];
 
-  /** Clave de sesión para acumular los hallazgos en una misma inspección */
   private sessionKey: string | null = null;
+  private saving = false;
 
-  /** Nombre del usuario para mostrar en el dropdown */
   nombre: string = 'Usuario';
 
   constructor(
     private fb: FormBuilder,
     private toast: ToastController,
     private alert: AlertController,
-    private router: Router
+    private router: Router,
+    private inspeccionesService: InspeccionesService
   ) {}
 
   ngOnInit(): void {
@@ -82,22 +84,21 @@ export class NuevainspeccionPage implements OnInit {
       desc: [null, Validators.required],
       accion: [null, Validators.required],
       criticidad: [null, Validators.required],
-      tipoRiesgo: [null, Validators.required], // ✅ NUEVO
+      tipoRiesgo: [null, Validators.required],
       responsable: [null, Validators.required],
       fechaComp: [null, Validators.required],
       evidencia: [null, []],
       estado: [null, []],
     });
 
-    // 🔹 Cargar nombre para mostrar en el menú usuario
     const displayName =
       (localStorage.getItem('displayName') ||
         localStorage.getItem('nombre') ||
         'Usuario').trim();
+
     this.nombre = displayName || 'Usuario';
   }
 
-  // ================== Utiles ==================
   private hoyISO(): string {
     const d = new Date();
     const m = (d.getMonth() + 1).toString().padStart(2, '0');
@@ -113,7 +114,35 @@ export class NuevainspeccionPage implements OnInit {
       .padStart(2, '0')}`;
   }
 
-  // ================== Evidencia (archivo) ==================
+  private mapCriticidadToDb(c: Criticidad): 'baja' | 'media' | 'alta' {
+    const v = String(c || '').toLowerCase();
+    if (v.includes('alta')) return 'alta';
+    if (v.includes('baja')) return 'baja';
+    return 'media';
+  }
+
+  private async presentToast(message: string, color: 'success' | 'warning' | 'danger' | 'medium' = 'medium', duration = 1800) {
+    (await this.toast.create({
+      message,
+      duration,
+      color,
+      position: 'top'
+    })).present();
+  }
+
+  // ✅ inspector desde formulario (y fallback a nombre)
+  private getInspectorName(): string {
+    const fromForm = String(this.metaForm?.value?.inspector ?? '').trim();
+    if (fromForm) return fromForm;
+
+    const fromLocal =
+      (localStorage.getItem('displayName') ||
+        localStorage.getItem('nombre') ||
+        '').trim();
+
+    return fromLocal || 'No asignado';
+  }
+
   async onFileSelected(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -125,21 +154,12 @@ export class NuevainspeccionPage implements OnInit {
     };
     reader.readAsDataURL(file);
 
-    (await this.toast.create({
-      message: 'Evidencia cargada.',
-      duration: 1500,
-      position: 'bottom',
-    })).present();
+    await this.presentToast('Evidencia cargada.', 'success', 1200);
   }
 
-  // ================== Agregar hallazgo (auto-guardar) ==================
   async onAgregar() {
     if (this.hForm.invalid) {
-      (await this.toast.create({
-        message: 'Completa los campos del hallazgo (*)',
-        duration: 1800,
-        color: 'warning',
-      })).present();
+      await this.presentToast('Completa los campos del hallazgo (*)', 'warning', 1800);
       return;
     }
 
@@ -147,80 +167,114 @@ export class NuevainspeccionPage implements OnInit {
     this.hallazgos.push(h);
     this.hForm.reset();
 
-    // 1) Si no hay clave de sesión, créala
     if (!this.sessionKey) {
       this.sessionKey = `cphs_inspeccion_${Date.now()}`;
     }
 
-    // 2) Cargar lo guardado (si existía) para acumular
-    const prevRaw = localStorage.getItem(this.sessionKey);
-    let stored: StoredInspection | null = prevRaw
-      ? (JSON.parse(prevRaw) as StoredInspection)
-      : null;
-
-    // 3) Armar payload acumulando hallazgos actuales
-    stored = {
-      meta: this.metaForm.value, // puede estar incompleta y está bien
+    const stored: StoredInspection = {
+      meta: this.metaForm.value,
       hallazgos: [...this.hallazgos],
       savedAt: new Date().toISOString(),
     };
 
-    // 4) Guardar al vuelo
     localStorage.setItem(this.sessionKey, JSON.stringify(stored));
+    await this.presentToast('Hallazgo agregado.', 'success', 1200);
 
-    (await this.toast.create({
-      message: 'Hallazgo agregado y guardado.',
-      duration: 1500,
-      color: 'success',
-    })).present();
+    if (this.metaForm.invalid) return;
+
+    const alert = await this.alert.create({
+      header: 'Finalizar inspección',
+      message: '¿Deseas guardar la inspección con los hallazgos registrados?',
+      buttons: [
+        { text: 'Seguir agregando', role: 'cancel' },
+        {
+          text: 'Guardar',
+          handler: async () => {
+            await this.onGuardar();
+          }
+        }
+      ]
+    });
+
+    await alert.present();
   }
 
-  // ================== Guardar (finalizar) ==================
+  private async guardarEnSupabase(): Promise<string> {
+    const inspectorNombre = this.getInspectorName();
+
+    // ✅ Crea inspección guardando inspector en tabla inspecciones
+    const inspeccion = await this.inspeccionesService.crearInspeccion({
+      sede: this.metaForm.value.sede,
+      area: this.metaForm.value.area,
+      fecha: this.metaForm.value.fecha,
+      estado: 'abierta',
+      inspector: inspectorNombre,
+    });
+
+    const { data: userData, error: userErr } = await supabase.auth.getUser();
+    if (userErr) throw userErr;
+
+    const userId = userData.user?.id;
+    if (!userId) throw new Error('Usuario no autenticado');
+
+    const payloadHallazgos = this.hallazgos.map(h => ({
+      inspeccion_id: inspeccion.id,
+      created_by: userId,
+      titulo: h.desc,
+      descripcion: h.accion,
+      categoria: h.tipoRiesgo,
+      criticidad: this.mapCriticidadToDb(h.criticidad),
+      estado: 'abierto',
+      responsable: h.responsable,
+      fecha_compromiso: h.fechaComp,
+      evidencia: h.evidencia ?? null
+    }));
+
+    const { error } = await supabase
+      .from('hallazgos')
+      .insert(payloadHallazgos);
+
+    if (error) throw error;
+
+    return inspeccion.id;
+  }
+
   async onGuardar() {
+    if (this.saving) return;
+
     if (this.metaForm.invalid) {
-      (await this.toast.create({
-        message: 'Completa los datos de la ficha (*)',
-        duration: 1800,
-        color: 'warning',
-      })).present();
+      await this.presentToast('Completa los datos de la ficha (*)', 'warning', 1800);
       return;
     }
+
     if (this.hallazgos.length === 0) {
-      (await this.toast.create({
-        message: 'Agrega al menos un hallazgo.',
-        duration: 1800,
-        color: 'warning',
-      })).present();
+      await this.presentToast('Agrega al menos un hallazgo.', 'warning', 1800);
       return;
     }
 
-    if (!this.sessionKey) {
-      this.sessionKey = `cphs_inspeccion_${Date.now()}`;
+    this.saving = true;
+
+    try {
+      const inspeccionId = await this.guardarEnSupabase();
+
+      if (this.sessionKey) {
+        localStorage.removeItem(this.sessionKey);
+        this.sessionKey = null;
+      }
+
+      await this.presentToast(`✅ Inspección guardada (${inspeccionId})`, 'success', 1800);
+      this.router.navigateByUrl('/historial', { replaceUrl: false });
+    } catch (e: any) {
+      await this.presentToast('❌ Error al guardar: ' + (e?.message ?? 'desconocido'), 'danger', 2600);
+    } finally {
+      this.saving = false;
     }
-
-    const payload: StoredInspection = {
-      meta: this.metaForm.value,
-      hallazgos: this.hallazgos,
-      savedAt: new Date().toISOString(),
-    };
-
-    localStorage.setItem(this.sessionKey, JSON.stringify(payload));
-
-    (await this.toast.create({
-      message: 'Inspección guardada.',
-      duration: 1800,
-      color: 'success',
-    })).present();
-
-    this.router.navigateByUrl('/historial', { replaceUrl: false });
   }
 
-  // ================== Volver al inicio ==================
   goInicio() {
     this.router.navigateByUrl('/inicio');
   }
 
-  // ================== Vaciar todo (opcional) ==================
   async onReset() {
     const alert = await this.alert.create({
       header: 'Vaciar formulario',
@@ -237,10 +291,13 @@ export class NuevainspeccionPage implements OnInit {
             });
             this.hForm.reset();
             this.hallazgos = [];
-            (await this.toast.create({
-              message: 'Formulario vaciado.',
-              duration: 1200,
-            })).present();
+
+            if (this.sessionKey) {
+              localStorage.removeItem(this.sessionKey);
+              this.sessionKey = null;
+            }
+
+            await this.presentToast('Formulario vaciado.', 'medium', 1200);
           },
         },
       ],
@@ -248,18 +305,9 @@ export class NuevainspeccionPage implements OnInit {
     await alert.present();
   }
 
-  // ================== Navegación del dropdown de usuario ==================
-  goToUsuario() {
-    this.router.navigateByUrl('/perfil');
-  }
-
-  goToNuevaInspeccion() {
-    this.router.navigateByUrl('/nuevainspeccion');
-  }
-
-  goToHistorial() {
-    this.router.navigateByUrl('/historial');
-  }
+  goToUsuario() { this.router.navigateByUrl('/perfil'); }
+  goToNuevaInspeccion() { this.router.navigateByUrl('/nuevainspeccion'); }
+  goToHistorial() { this.router.navigateByUrl('/historial'); }
 
   cerrarSesion() {
     localStorage.removeItem('token');

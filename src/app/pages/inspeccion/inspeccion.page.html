@@ -1,0 +1,93 @@
+<ion-header translucent>
+  <ion-toolbar class="cphs-toolbar">
+
+    <!-- LOGO CPHS (igual que otras páginas) -->
+    <div slot="start" class="brand">
+      <img src="assets/3.png" alt="Logo CPHS" />
+      <span>CPHS</span>
+    </div>
+
+    <!-- TÍTULO CENTRAL -->
+    <div class="toolbar-center">
+      <div class="title">Detalle de Inspección</div>
+      <div class="subtitle">Inspección y hallazgos asociados</div>
+    </div>
+
+    <!-- BOTÓN VOLVER -->
+    <ion-buttons slot="end">
+      <ion-button fill="clear" (click)="back()">
+        <ion-icon slot="start" name="arrow-back-outline"></ion-icon>
+        Volver
+      </ion-button>
+    </ion-buttons>
+
+  </ion-toolbar>
+</ion-header>
+
+
+<ion-content [fullscreen]="true" class="ion-padding">
+
+  <!-- Cargando -->
+  <ion-card *ngIf="loading">
+    <ion-card-content>
+      Cargando…
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Sin hallazgos -->
+  <ion-card *ngIf="!loading && hallazgos.length === 0">
+    <ion-card-content>
+      No hay hallazgos para esta inspección.
+    </ion-card-content>
+  </ion-card>
+
+  <!-- Hallazgos -->
+<ion-card *ngFor="let h of hallazgos">
+
+  <ion-card-header>
+    <ion-card-title
+      style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+
+      <ion-text>
+        <strong style="font-size:1.1rem;">Detalle de Inspección</strong>
+      </ion-text>
+
+      <ion-chip [color]="chipColor(h.criticidad)">
+        {{ h.criticidad }}
+      </ion-chip>
+
+    </ion-card-title>
+  </ion-card-header>
+
+    <ion-card-content>
+
+      <p><strong>Sede:</strong> {{ inspeccion?.sede }}</p>
+      <p><strong>Area/Ubicación:</strong> {{ inspeccion?.area }}</p>
+      <p><strong>Fecha del Hallazgo:</strong> {{ h.created_at | date:'dd-MM-yyyy' }}</p>
+
+      <p><strong>Descripción del Hallazgo:</strong> {{ h.titulo }}</p>
+      <p><strong>Estado:</strong> {{ h.estado }}</p>
+      <p><strong>Tipo de riesgo:</strong> {{ h.categoria }}</p>
+      <p><strong>Acción:</strong> {{ h.descripcion }}</p>
+      <p><strong>Responsable:</strong> {{ h.responsable || '-' }}</p>
+      <p><strong>Fecha Compromiso:</strong> {{ h.fecha_compromiso ? (h.fecha_compromiso | date:'dd-MM-yyyy') : '-' }}</p>
+
+      <div>
+        <strong>Evidencia:</strong>
+        <div style="margin-top:8px;">
+          <ng-container *ngIf="h.evidencia; else noEv">
+            <ng-container *ngIf="isBase64Image(h.evidencia); else linkOrText">
+              <img [src]="h.evidencia" style="width:100%;max-width:360px;border-radius:12px;object-fit:cover;" />
+            </ng-container>
+            <ng-template #linkOrText>
+              <a [href]="h.evidencia" target="_blank" rel="noopener">Abrir evidencia</a>
+            </ng-template>
+          </ng-container>
+          <ng-template #noEv>-</ng-template>
+        </div>
+      </div>
+
+    </ion-card-content>
+  </ion-card>
+
+</ion-content>

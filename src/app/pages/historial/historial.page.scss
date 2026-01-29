@@ -13,10 +13,18 @@
 }
 
 .brand img {
-  height: 28px;
-  background: #fff;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  background: #ffffff;
   border-radius: 6px;
   padding: 2px 4px;
+}
+
+.brand span {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 
 .toolbar-center {
@@ -45,23 +53,28 @@
 
 .hallazgos-grid {
   display: grid;
+
+  /* ✅ AGREGADO: columna Inspector entre Fecha y Descripción */
   grid-template-columns:
-    40px
-    120px
-    minmax(200px, 2fr)
-    minmax(200px, 2fr)
-    150px
-    120px
-    160px
-    120px
-    110px
-    120px
-    140px;
+    40px               /* # */
+    120px              /* Fecha */
+    170px              /* Inspector */
+    minmax(200px, 2fr) /* Descripción */
+    minmax(200px, 2fr) /* Acción */
+    150px              /* Tipo de riesgo */
+    120px              /* Criticidad */
+    160px              /* Responsable */
+    120px              /* Compromiso */
+    110px              /* Estado */
+    120px              /* Evidencia */
+    140px;             /* Acciones */
 
   gap: 10px;
   align-items: center;
   padding: 10px 12px;
-  min-width: 1100px;
+
+  /* antes era 1100px, ahora aumenta por la nueva columna */
+  min-width: 1270px;
 }
 
 .hallazgos-head {
@@ -97,6 +110,20 @@
   --color: #333;
 }
 
+/* ✅ NUEVO: filtro criticidad (si usaste la clase .crit-filter del HTML) */
+.crit-filter {
+  --background: #fff;
+  border: 1px solid rgba(0,0,0,.08);
+  border-radius: 12px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.crit-filter ion-label {
+  font-size: 13px;
+  opacity: .85;
+}
+
 /* Dropdown */
 .dropdown-logo {
   display: flex;
@@ -121,3 +148,63 @@
   font-weight: 600;
   text-transform: none;
 }
+/* ===============================
+   FILTRO CRITICIDAD
+   =============================== */
+.crit-filter {
+  --background: #ffffff;
+  --border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  padding-left: 8px;
+  padding-right: 6px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+
+  ion-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #00695c;
+    margin-right: 6px;
+  }
+
+  ion-select {
+    --padding-start: 6px;
+    --padding-end: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #333;
+  }
+}
+
+/* ===============================
+   BOTÓN CPHS (Exportar / Volver)
+   =============================== */
+.btn-cphs {
+  --background: #009688;
+  --background-hover: #00796b;
+  --background-activated: #00695c;
+  --color: #ffffff;
+  --border-radius: 8px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+
+  height: 42px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.2px;
+}
+
+/* ===============================
+   BOTÓN VOLVER AL INICIO
+   (MISMO ESTILO QUE EXPORTAR)
+   =============================== */
+.btn-cphs-outline {
+  @extend .btn-cphs;
+  --background: #009688;
+  --background-hover: #00796b;
+  --background-activated: #00695c;
+  --color: #ffffff;
+  border: none;
+}
+

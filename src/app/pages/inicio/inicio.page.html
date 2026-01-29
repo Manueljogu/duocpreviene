@@ -30,8 +30,16 @@
           {{ avatarInitials }}
         </div>
       </ion-avatar>
+
       <ion-label>
         <h2 class="nombre-usuario">{{ nombre }}</h2>
+
+        <!-- ✅ Badge de rol -->
+        <div style="margin-top:6px;">
+          <ion-badge [color]="isAdmin ? 'danger' : 'medium'">
+            {{ isAdmin ? 'ADMIN' : 'INSPECTOR' }}
+          </ion-badge>
+        </div>
       </ion-label>
     </ion-item>
   </ion-card>
@@ -90,6 +98,12 @@
         <ion-item button (click)="goToHistorial()">
           <ion-icon name="time-outline" slot="start"></ion-icon>
           <ion-label>Historial</ion-label>
+        </ion-item>
+
+        <!-- ✅ Opción solo Admin (placeholder) -->
+        <ion-item *ngIf="isAdmin" button (click)="goToAdminPanel()">
+          <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
+          <ion-label>Gestión (Admin)</ion-label>
         </ion-item>
 
         <ion-item button detail="false" (click)="cerrarSesion()">
